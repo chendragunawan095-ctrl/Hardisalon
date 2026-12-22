@@ -1,0 +1,546 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeText(val) {
+      return val is string && val.size() == 5 && val.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    function isIncomeCategory(cat) {
+      return cat in [
+        'JASA_RAMBUT',
+        'PEWARNAAN',
+        'PERAWATAN_SPA',
+        'KUKU_KECANTIKAN',
+        'PENJUALAN_PRODUK',
+        'PEMASUKAN_LAIN'
+      ];
+    }
+
+    function isExpenseCategory(cat) {
+      return cat in [
+        'GAJI_KARYAWAN',
+        'UANG_MAKAN',
+        'BAHAN_SALON',
+        'UTILITAS_SEWA',
+        'PERAWATAN_ALAT',
+        'OPERASIONAL_LAIN'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidOwnerProfile(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.salonName, 1, 80) &&
+        isBoundedString(data.ownerName, 1, 80) &&
+        isOptionalBoundedString(data, 'initialNote', 300) &&
+        (!('dailyTarget' in data) || (data.dailyTarget is int && data.dailyTarget >= 0 && data.dailyTarget <= 500000000)) &&
+        (!('monthlyTarget' in data) || (data.monthlyTarget is int && data.monthlyTarget >= 0 && data.monthlyTarget <= 5000000000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.type in ['MASUK', 'KELUAR'] &&
+        (
+          (data.type == 'MASUK' && isIncomeCategory(data.category)) ||
+          (data.type == 'KELUAR' && isExpenseCategory(data.category))
+        ) &&
+        isBoundedString(data.title, 1, 120) &&
+        data.amount is int && data.amount >= 1 && data.amount <= 500000000 &&
+        data.paymentMethod in ['TUNAI', 'QRIS', 'TRANSFER'] &&
+        isValidIsoDate(data.dateIso) &&
+        isValidTimeText(data.timeText) &&
+        isOptionalBoundedString(data, 'personName', 80) &&
+        isOptionalBoundedString(data, 'notes', 400) &&
+        isBoundedString(data.receiptCode, 1, 24) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAsset(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 120) &&
+        data.category in [
+          'PERALATAN_RAMBUT',
+          'FURNITUR',
+          'ELEKTRONIK',
+          'RENOVASI_INTERIOR',
+          'PERLENGKAPAN_LAIN'
+        ] &&
+        isValidIsoDate(data.purchaseDateIso) &&
+        data.purchasePrice is int && data.purchasePrice >= 0 && data.purchasePrice <= 2000000000 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 1000 &&
+        data.usefulLifeMonths is int && data.usefulLifeMonths >= 0 && data.usefulLifeMonths <= 360 &&
+        data.condition in ['BAIK', 'PERLU_SERVIS', 'RUSAK'] &&
+        data.fundingSource in ['MODAL_AWAL', 'KAS_SALON', 'PRIBADI'] &&
+        isOptionalBoundedString(data, 'notes', 400) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCapital(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.type in ['MODAL_AWAL', 'TAMBAHAN_MODAL', 'PRIVE'] &&
+        isBoundedString(data.title, 1, 120) &&
+        data.amount is int && data.amount >= 1 && data.amount <= 2000000000 &&
+        data.paymentMethod in ['TUNAI', 'QRIS', 'TRANSFER', 'ASET'] &&
+        isValidIsoDate(data.dateIso) &&
+        isOptionalBoundedString(data, 'notes', 400) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStaff(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 80) &&
+        isBoundedString(data.role, 1, 60) &&
+        data.monthlySalary is int && data.monthlySalary >= 0 && data.monthlySalary <= 100000000 &&
+        data.dailyMealAllowance is int && data.dailyMealAllowance >= 0 && data.dailyMealAllowance <= 10000000 &&
+        (!('commissionPercent' in data) || (data.commissionPercent is int && data.commissionPercent >= 0 && data.commissionPercent <= 100)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidService(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 100) &&
+        data.segment in ['PRIA', 'WANITA', 'ANAK', 'UMUM'] &&
+        isIncomeCategory(data.category) &&
+        data.price is int && data.price >= 0 && data.price <= 500000000 &&
+        data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 600 &&
+        isOptionalBoundedString(data, 'availableHours', 60) &&
+        isOptionalBoundedString(data, 'notes', 300) &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupply(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 100) &&
+        data.category in ['PEWARNA', 'PERAWATAN', 'STYLING', 'KEBERSIHAN', 'ALAT_HABIS_PAKAI', 'LAINNYA'] &&
+        isBoundedString(data.unit, 1, 24) &&
+        data.currentStock is int && data.currentStock >= 0 && data.currentStock <= 100000 &&
+        data.minStock is int && data.minStock >= 0 && data.minStock <= 100000 &&
+        data.unitCost is int && data.unitCost >= 0 && data.unitCost <= 100000000 &&
+        isOptionalBoundedString(data, 'notes', 300) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 100) &&
+        data.category in ['UTILITAS_SEWA', 'OPERASIONAL_LAIN', 'GAJI_KARYAWAN', 'BAHAN_SALON'] &&
+        data.amount is int && data.amount >= 0 && data.amount <= 500000000 &&
+        data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31 &&
+        isOptionalBoundedString(data, 'lastPaidMonthIso', 7) &&
+        isOptionalBoundedString(data, 'notes', 300) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdvance(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.staffId, 1, 128) &&
+        isBoundedString(data.staffName, 1, 80) &&
+        data.amount is int && data.amount >= 1 && data.amount <= 100000000 &&
+        isValidIsoDate(data.dateIso) &&
+        data.status in ['BELUM_LUNAS', 'LUNAS'] &&
+        isOptionalBoundedString(data, 'notes', 300) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.staffId, 1, 128) &&
+        isBoundedString(data.staffName, 1, 80) &&
+        isValidIsoDate(data.dateIso) &&
+        data.status in ['HADIR', 'IZIN', 'LIBUR'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClosing(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isValidIsoDate(data.dateIso) &&
+        data.openingCash is int && data.openingCash >= 0 && data.openingCash <= 500000000 &&
+        data.systemCashIn is int && data.systemCashIn >= 0 && data.systemCashIn <= 500000000 &&
+        data.systemCashOut is int && data.systemCashOut >= 0 && data.systemCashOut <= 500000000 &&
+        data.expectedCash is int && data.expectedCash >= -500000000 && data.expectedCash <= 1000000000 &&
+        data.countedCash is int && data.countedCash >= 0 && data.countedCash <= 1000000000 &&
+        data.discrepancy is int && data.discrepancy >= -1000000000 && data.discrepancy <= 1000000000 &&
+        data.systemQris is int && data.systemQris >= 0 && data.systemQris <= 500000000 &&
+        data.systemTransfer is int && data.systemTransfer >= 0 && data.systemTransfer <= 500000000 &&
+        isOptionalBoundedString(data, 'notes', 400) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 100) &&
+        isOptionalBoundedString(data, 'phone', 30) &&
+        isOptionalBoundedString(data, 'hairColorFormula', 300) &&
+        isOptionalBoundedString(data, 'preferences', 400) &&
+        isOptionalBoundedString(data, 'lastVisitDateIso', 10) &&
+        data.visitCount is int && data.visitCount >= 0 && data.visitCount <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidOwnerProfile(incoming(), userId) &&
+        incoming().keys().hasAll(['userId', 'salonName', 'ownerName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'salonName', 'ownerName', 'initialNote', 'dailyTarget', 'monthlyTarget', 'createdAt', 'updatedAt']);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidOwnerProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'salonName', 'ownerName', 'initialNote', 'dailyTarget', 'monthlyTarget', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- /users/{userId}/transactions/{txId} ---
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(txId) &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'type', 'category', 'title', 'amount',
+            'paymentMethod', 'dateIso', 'timeText', 'receiptCode',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'type', 'category', 'title', 'amount',
+            'paymentMethod', 'dateIso', 'timeText', 'personName',
+            'notes', 'receiptCode', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(txId) &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().receiptCode == existing().receiptCode &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'category', 'title', 'amount', 'paymentMethod',
+            'dateIso', 'timeText', 'personName', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(txId);
+      }
+
+      // --- /users/{userId}/assets/{assetId} ---
+      match /assets/{assetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(assetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(assetId) &&
+          isValidAsset(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'category', 'purchaseDateIso',
+            'purchasePrice', 'quantity', 'usefulLifeMonths',
+            'condition', 'fundingSource', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'category', 'purchaseDateIso',
+            'purchasePrice', 'quantity', 'usefulLifeMonths',
+            'condition', 'fundingSource', 'notes', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(assetId) &&
+          isValidAsset(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'purchaseDateIso', 'purchasePrice',
+            'quantity', 'usefulLifeMonths', 'condition', 'fundingSource',
+            'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(assetId);
+      }
+
+      // --- /users/{userId}/capitals/{capitalId} ---
+      match /capitals/{capitalId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(capitalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(capitalId) &&
+          isValidCapital(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'type', 'title', 'amount', 'paymentMethod',
+            'dateIso', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'type', 'title', 'amount', 'paymentMethod',
+            'dateIso', 'notes', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(capitalId) &&
+          isValidCapital(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'title', 'amount', 'paymentMethod',
+            'dateIso', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(capitalId);
+      }
+
+      // --- /users/{userId}/staff/{staffId} ---
+      match /staff/{staffId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(staffId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(staffId) &&
+          isValidStaff(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'role', 'monthlySalary',
+            'dailyMealAllowance', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'role', 'monthlySalary',
+            'dailyMealAllowance', 'commissionPercent', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(staffId) &&
+          isValidStaff(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'role', 'monthlySalary', 'dailyMealAllowance', 'commissionPercent', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(staffId);
+      }
+
+      // --- /users/{userId}/services/{serviceId} ---
+      match /services/{serviceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(serviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(serviceId) &&
+          isValidService(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'segment', 'category', 'price',
+            'durationMinutes', 'active', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'segment', 'category', 'price',
+            'durationMinutes', 'availableHours', 'notes', 'active',
+            'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(serviceId) &&
+          isValidService(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'segment', 'category', 'price', 'durationMinutes',
+            'availableHours', 'notes', 'active', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(serviceId);
+      }
+
+      // --- /users/{userId}/supplies/{supplyId} ---
+      match /supplies/{supplyId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(supplyId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(supplyId) &&
+          isValidSupply(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'name', 'category', 'unit', 'currentStock', 'minStock', 'unitCost', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'category', 'unit', 'currentStock', 'minStock', 'unitCost', 'notes', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(supplyId) &&
+          isValidSupply(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'unit', 'currentStock', 'minStock', 'unitCost', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(supplyId);
+      }
+
+      // --- /users/{userId}/bills/{billId} ---
+      match /bills/{billId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(billId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(billId) &&
+          isValidBill(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'name', 'category', 'amount', 'dueDay', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'category', 'amount', 'dueDay', 'lastPaidMonthIso', 'notes', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(billId) &&
+          isValidBill(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'amount', 'dueDay', 'lastPaidMonthIso', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(billId);
+      }
+
+      // --- /users/{userId}/advances/{advanceId} ---
+      match /advances/{advanceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(advanceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(advanceId) &&
+          isValidAdvance(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'staffId', 'staffName', 'amount', 'dateIso', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'staffId', 'staffName', 'amount', 'dateIso', 'status', 'notes', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(advanceId) &&
+          isValidAdvance(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['staffId', 'staffName', 'amount', 'dateIso', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(advanceId);
+      }
+
+      // --- /users/{userId}/attendance/{attendanceId} ---
+      match /attendance/{attendanceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attendanceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(attendanceId) &&
+          isValidAttendance(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'staffId', 'staffName', 'dateIso', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'staffId', 'staffName', 'dateIso', 'status', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(attendanceId) &&
+          isValidAttendance(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['staffId', 'staffName', 'dateIso', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(attendanceId);
+      }
+
+      // --- /users/{userId}/closings/{closingId} ---
+      match /closings/{closingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(closingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(closingId) &&
+          isValidClosing(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'dateIso', 'openingCash', 'systemCashIn', 'systemCashOut',
+            'expectedCash', 'countedCash', 'discrepancy', 'systemQris',
+            'systemTransfer', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'dateIso', 'openingCash', 'systemCashIn', 'systemCashOut',
+            'expectedCash', 'countedCash', 'discrepancy', 'systemQris',
+            'systemTransfer', 'notes', 'createdAt', 'updatedAt'
+          ]);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(closingId) &&
+          isValidClosing(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'openingCash', 'systemCashIn', 'systemCashOut', 'expectedCash',
+            'countedCash', 'discrepancy', 'systemQris', 'systemTransfer',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(closingId);
+      }
+
+      // --- /users/{userId}/customers/{customerId} ---
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(customerId) &&
+          isValidCustomer(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'name', 'visitCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'phone', 'hairColorFormula', 'preferences', 'lastVisitDateIso', 'visitCount', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(customerId) &&
+          isValidCustomer(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'hairColorFormula', 'preferences', 'lastVisitDateIso', 'visitCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(customerId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Hardi Salon",
+  "description": "Aplikasi internal keuangan Hardi Salon untuk mencatat pemasukan dengan laporan otomatis, biaya operasional, gaji, uang makan, laba rugi, aset, dan modal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

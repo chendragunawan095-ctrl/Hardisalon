@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hardi Salon</string>
+    <string name="salon_tagline">Buku Keuangan, Laba Rugi, Aset &amp; Modal Internal</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Ringkasan</string>
+    <string name="nav_services">Jasa</string>
+    <string name="nav_transactions">Transaksi</string>
+    <string name="nav_report">Laporan</string>
+    <string name="nav_assets">Kelola</string>
+
+    <!-- Auth -->
+    <string name="auth_eyebrow">SISTEM INTERNAL PEMILIK</string>
+    <string name="auth_title">Hardi Salon</string>
+    <string name="auth_subtitle">Pencatatan pemasukan harian, biaya operasional, laba rugi, aset peralatan, dan modal salon dalam satu aplikasi privat.</string>
+    <string name="auth_sign_in_google">Masuk Pemilik dengan Google</string>
+    <string name="auth_signing_in">Membuka buku kas…</string>
+    <string name="auth_feature_income">Laporan otomatis setiap ada uang masuk</string>
+    <string name="auth_feature_pnl">Rekap Laba Rugi, gaji &amp; uang makan karyawan</string>
+    <string name="auth_feature_assets">Inventaris aset tetap, penyusutan &amp; buku modal</string>
+    <string name="auth_footer_note">Khusus internal pemilik Hardi Salon · tersinkronisasi aman di akun Google Anda.</string>
+    <string name="auth_sign_out">Keluar Akun</string>
+
+    <!-- Common -->
+    <string name="action_record">Catat</string>
+    <string name="action_share">Bagikan Laporan</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_close">Tutup</string>
+
+    <!-- Accessibility -->
+    <string name="cd_salon_hero">Interior Hardi Salon bernuansa hangat</string>
+    <string name="cd_launcher_crest">Logo Hardi Salon</string>
+    <string name="cd_back">Kembali</string>
+</resources>

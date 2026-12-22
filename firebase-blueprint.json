@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "OwnerProfile": {
+      "title": "OwnerProfile",
+      "description": "Profil pemilik dan pengaturan internal Hardi Salon.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "salonName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "initialNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "salonName", "ownerName", "createdAt", "updatedAt"]
+    },
+    "FinanceTransaction": {
+      "title": "FinanceTransaction",
+      "description": "Catatan uang masuk (pendapatan salon) dan uang keluar (biaya operasional, gaji, uang makan, kebutuhan salon).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["MASUK", "KELUAR"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["TUNAI", "QRIS", "TRANSFER"] },
+        "dateIso": { "type": "string" },
+        "timeText": { "type": "string" },
+        "personName": { "type": "string" },
+        "notes": { "type": "string" },
+        "receiptCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "type", "category", "title", "amount", "paymentMethod", "dateIso", "timeText", "receiptCode", "createdAt", "updatedAt"]
+    },
+    "SalonAsset": {
+      "title": "SalonAsset",
+      "description": "Catatan aset tetap dan peralatan Hardi Salon lengkap dengan estimasi penyusutan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["PERALATAN_RAMBUT", "FURNITUR", "ELEKTRONIK", "RENOVASI_INTERIOR", "PERLENGKAPAN_LAIN"] },
+        "purchaseDateIso": { "type": "string" },
+        "purchasePrice": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "usefulLifeMonths": { "type": "integer" },
+        "condition": { "type": "string", "enum": ["BAIK", "PERLU_SERVIS", "RUSAK"] },
+        "fundingSource": { "type": "string", "enum": ["MODAL_AWAL", "KAS_SALON", "PRIBADI"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "category", "purchaseDateIso", "purchasePrice", "quantity", "usefulLifeMonths", "condition", "fundingSource", "createdAt", "updatedAt"]
+    },
+    "CapitalEntry": {
+      "title": "CapitalEntry",
+      "description": "Catatan modal awal, tambahan modal pemilik, dan penarikan prive.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["MODAL_AWAL", "TAMBAHAN_MODAL", "PRIVE"] },
+        "title": { "type": "string" },
+        "amount": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["TUNAI", "QRIS", "TRANSFER", "ASET"] },
+        "dateIso": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "type", "title", "amount", "paymentMethod", "dateIso", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Daftar karyawan/stylist untuk rekap komisi, gaji, dan uang makan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "monthlySalary": { "type": "integer" },
+        "dailyMealAllowance": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "role", "monthlySalary", "dailyMealAllowance", "createdAt", "updatedAt"]
+    },
+    "SalonService": {
+      "title": "SalonService",
+      "description": "Daftar jasa dan tarif Hardi Salon (potong pria/wanita/anak, pewarnaan, perawatan) lengkap dengan durasi dan jam layanan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "segment": { "type": "string", "enum": ["PRIA", "WANITA", "ANAK", "UMUM"] },
+        "category": { "type": "string", "enum": ["JASA_RAMBUT", "PEWARNAAN", "PERAWATAN_SPA", "KUKU_KECANTIKAN", "PENJUALAN_PRODUK", "PEMASUKAN_LAIN"] },
+        "price": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "availableHours": { "type": "string" },
+        "notes": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "segment", "category", "price", "durationMinutes", "active", "createdAt", "updatedAt"]
+    },
+    "SalonSupply": {
+      "title": "SalonSupply",
+      "description": "Stok bahan habis pakai dan kebutuhan operasional salon lengkap dengan batas minimum stok.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["PEWARNA", "PERAWATAN", "STYLING", "KEBERSIHAN", "ALAT_HABIS_PAKAI", "LAINNYA"] },
+        "unit": { "type": "string" },
+        "currentStock": { "type": "integer" },
+        "minStock": { "type": "integer" },
+        "unitCost": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "unit", "currentStock", "minStock", "unitCost", "createdAt", "updatedAt"]
+    },
+    "RecurringBill": {
+      "title": "RecurringBill",
+      "description": "Pengingat tagihan rutin bulanan (listrik, air, internet, sewa ruko).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["UTILITAS_SEWA", "OPERASIONAL_LAIN", "GAJI_KARYAWAN", "BAHAN_SALON"] },
+        "amount": { "type": "integer" },
+        "dueDay": { "type": "integer" },
+        "lastPaidMonthIso": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "amount", "dueDay", "createdAt", "updatedAt"]
+    },
+    "StaffAdvance": {
+      "title": "StaffAdvance",
+      "description": "Catatan kasbon/pinjaman karyawan untuk pemotongan gaji otomatis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "staffId": { "type": "string" },
+        "staffName": { "type": "string" },
+        "amount": { "type": "integer" },
+        "dateIso": { "type": "string" },
+        "status": { "type": "string", "enum": ["BELUM_LUNAS", "LUNAS"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "staffId", "staffName", "amount", "dateIso", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Presensi harian karyawan untuk kalkulasi uang makan bulanan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "staffId": { "type": "string" },
+        "staffName": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "status": { "type": "string", "enum": ["HADIR", "IZIN", "LIBUR"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "staffId", "staffName", "dateIso", "status", "createdAt", "updatedAt"]
+    },
+    "CashClosing": {
+      "title": "CashClosing",
+      "description": "Riwayat tutup kasir harian dan cek selisih laci.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "openingCash": { "type": "integer" },
+        "systemCashIn": { "type": "integer" },
+        "systemCashOut": { "type": "integer" },
+        "expectedCash": { "type": "integer" },
+        "countedCash": { "type": "integer" },
+        "discrepancy": { "type": "integer" },
+        "systemQris": { "type": "integer" },
+        "systemTransfer": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateIso", "openingCash", "systemCashIn", "systemCashOut", "expectedCash", "countedCash", "discrepancy", "systemQris", "systemTransfer", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Data pelanggan tetap, kontak WA, formula warna rambut, dan catatan alergi/preferensi.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "hairColorFormula": { "type": "string" },
+        "preferences": { "type": "string" },
+        "lastVisitDateIso": { "type": "string" },
+        "visitCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "visitCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "OwnerProfile" }, "description": "Profil pemilik dan target omzet." },
+    "/users/{userId}/transactions/{txId}": { "schema": { "$ref": "FinanceTransaction" }, "description": "Arus kas masuk dan beban operasional salon." },
+    "/users/{userId}/assets/{assetId}": { "schema": { "$ref": "SalonAsset" }, "description": "Daftar aset dan peralatan salon." },
+    "/users/{userId}/capitals/{capitalId}": { "schema": { "$ref": "CapitalEntry" }, "description": "Buku modal awal, tambahan modal, dan prive." },
+    "/users/{userId}/staff/{staffId}": { "schema": { "$ref": "StaffMember" }, "description": "Data karyawan salon, gaji, uang makan, dan komisi." },
+    "/users/{userId}/services/{serviceId}": { "schema": { "$ref": "SalonService" }, "description": "Katalog jasa, harga, durasi, dan jam layanan." },
+    "/users/{userId}/supplies/{supplyId}": { "schema": { "$ref": "SalonSupply" }, "description": "Stok bahan dan kebutuhan salon." },
+    "/users/{userId}/bills/{billId}": { "schema": { "$ref": "RecurringBill" }, "description": "Pengingat tagihan rutin bulanan." },
+    "/users/{userId}/advances/{advanceId}": { "schema": { "$ref": "StaffAdvance" }, "description": "Catatan kasbon karyawan." },
+    "/users/{userId}/attendance/{attendanceId}": { "schema": { "$ref": "AttendanceRecord" }, "description": "Presensi harian karyawan." },
+    "/users/{userId}/closings/{closingId}": { "schema": { "$ref": "CashClosing" }, "description": "Tutup kasir harian." },
+    "/users/{userId}/customers/{customerId}": { "schema": { "$ref": "CustomerRecord" }, "description": "Pelanggan tetap dan catatan warna rambut." }
+  }
+}
